@@ -19,6 +19,7 @@
   var REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var STATE_LABEL = { 'needs-you': 'CHỜ ANH', working: 'ĐANG LÀM', done: 'XONG', idle: 'NGỦ' };
   var ROLE = { user: 'Anh', assistant: 'Claude', tool: 'Tool', result: 'Kết quả', system: 'Hệ thống' };
+  function agentLabel(s) { return s && s.agent === 'codex' ? 'Codex' : 'Claude'; }
   var WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
   var NSP = Chars.SPECIES.length;
   var SP_BY = {}; Chars.SPECIES.forEach(function (s) { SP_BY[s.key] = s; });
@@ -67,7 +68,7 @@
     b.addEventListener('click', function (ev) {
       ev.stopPropagation();
       var s = getS();
-      if (!s || !s.live || b.disabled) return;
+      if (!s || !s.live || s.agent === 'codex' || b.disabled) return;
       if (!b.classList.contains('armed')) {
         b.classList.add('armed'); b.textContent = s.state === 'working' ? '⚠ Đang làm! Tắt?' : 'Tắt?';
         armT = setTimeout(reset, 4000); return;
@@ -326,7 +327,7 @@
     var top = el('div', 'top'); d.nm = el('span', 'nm'); d.badge = el('span', 'badge');
     d.vs = el('span', 'vsw');
     top.appendChild(d.nm); top.appendChild(d.badge); top.appendChild(d.vs); d.card.appendChild(top);
-    d.off = offButton(function () { return d.s; }, '⏻ Tắt'); d.stage.appendChild(d.off); // tắt nhanh: góc nhân vật, hiện khi rê chuột (ẩn trên điện thoại)
+    if (s.agent !== 'codex') { d.off = offButton(function () { return d.s; }, '⏻ Tắt'); d.stage.appendChild(d.off); } // tắt nhanh: góc nhân vật, hiện khi rê chuột (ẩn trên điện thoại, không hiện với Codex)
     d.ttl = el('div', 'ttl'); d.act = el('div', 'act'); d.det = el('div', 'det'); d.out = el('div', 'out'); d.ft = el('div', 'ft');
     [d.ttl, d.act, d.det, d.out, d.ft].forEach(function (x) { d.card.appendChild(x); });
     d.crew = el('div', 'crew'); // agent con ngồi bàn hàng sau
@@ -350,7 +351,8 @@
     else applyMood(d, want);
   }
   function updateDesk(d, s, now) {
-    d.s = s; d.off.style.display = s.live ? '' : 'none';
+    d.s = s; if (d.off) d.off.style.display = s.live && s.agent !== 'codex' ? '' : 'none';
+    d.stage.title = nick(s) + ' · ' + agentLabel(s) + (s.model ? ' · ' + modelShort(s.model) : '');
     ['needs-you', 'working', 'done', 'idle'].forEach(function (st) { d.el.classList.toggle('st-' + st, s.state === st); });
     d.el.classList.toggle('sel', selected === s.id);
     setWant(d, s.mood || 'focus');
@@ -358,7 +360,7 @@
     renderBubble(d);
     // thẻ việc
     if (d.vsCwd !== s.cwd) { d.vsCwd = s.cwd; d.vs.replaceChildren(); if (s.cwd) { var vb = openLink(s.cwd, 'VS Code'); vb.className = 'vsb'; d.vs.appendChild(vb); } }
-    setText(d.nm, nick(s));
+    setText(d.nm, nick(s)); d.nm.title = nick(s) + ' · ' + agentLabel(s);
     setText(d.badge, STATE_LABEL[s.state]);
     setText(d.ttl, s.aiTitle || s.title); d.ttl.title = s.title;
     var ci = cardInfo(s);
@@ -503,7 +505,7 @@
       else if (a.kind === 'permission') { if (a.desc) r.frag.appendChild(el('div', null, a.desc)); r.frag.appendChild(el('pre', null, a.text || '')); }
       else if (a.kind === 'plan') r.frag.appendChild(md(a.text || ''));
       else if (a.text) r.frag.appendChild(md(a.text));
-      r.frag.appendChild(el('div', 'why', 'Trả lời trong Claude Code · đã chờ ' + ago(data.now - s.lastActive)));
+      r.frag.appendChild(el('div', 'why', 'Trả lời trong ' + (s.agent === 'codex' ? 'Codex' : 'Claude Code') + ' · đã chờ ' + ago(data.now - s.lastActive)));
       return r;
     }
     if (s.state === 'working') {
@@ -649,7 +651,7 @@
 
   // ===== Gom session thành văn phòng, chọn 3 phòng hiện =====
   function officeKey(s) { return String(s.cwd || s.project || '?').toLowerCase().replace(/[\\/]+$/, ''); }
-  function matches(s, q) { return !q || [s.project, s.title, s.aiTitle, s.cwd, s.lastPrompt, nick(s)].join(' ').toLowerCase().indexOf(q) >= 0; }
+  function matches(s, q) { return !q || [s.project, s.title, s.aiTitle, s.firstPrompt, s.cwd, s.lastPrompt, nick(s)].join(' ').toLowerCase().indexOf(q) >= 0; }
   function groupsOf(list) {
     var m = new Map();
     list.slice().sort(function (a, b) { return (a.startedAt || 0) - (b.startedAt || 0); }).forEach(function (s) {
@@ -1063,7 +1065,7 @@
       if (lab !== last) { frag.appendChild(el('div', 'day', lab)); last = lab; }
       var r = el('div', 'hrow');
       var p = el('div', 'p', s.project); p.appendChild(el('small', null, s.gitBranch || '')); p.title = s.cwd || '';
-      var t = el('div', 't'); t.appendChild(el('div', null, s.aiTitle || s.title)); t.appendChild(el('div', 'f', s.title));
+      var t = el('div', 't'); t.appendChild(el('div', null, s.aiTitle || s.title)); t.appendChild(el('div', 'f', s.agent === 'codex' ? s.firstPrompt : s.title));
       var w = el('div', 'w', hhmm(s.lastActive) + ' · ' + fmtSize(s.size)); w.title = new Date(s.lastActive).toLocaleString('vi-VN');
       var a = el('div'); if (s.cwd) a.appendChild(openLink(s.cwd));
       r.appendChild(p); r.appendChild(t); r.appendChild(w); r.appendChild(a);
@@ -1099,13 +1101,13 @@
     var s = findSession(selected);
     if (!s) return;
     var det = s.items ? s : detailCache[selected];
-    var key = JSON.stringify([s.state, s.why, s.ask, s.lastAnswer && s.lastAnswer.ts, s.tokens, s.subagents, det && det.items && det.items.length, det && det.items && det.items[det.items.length - 1]]);
+    var key = JSON.stringify([s.state, s.why, s.ask, s.lastAnswer && s.lastAnswer.ts, s.tokens, s.subagents, det && det.items && det.items.length, det && det.items && det.items[det.items.length - 1], s.agent === 'codex' && [s.title, s.firstPrompt, s.lastPrompt, s.model, s.ctx]]);
     if (!force && key === drawerKey) return;
     drawerKey = key;
     var dh = $('dh'), db = $('db');
     var hd = el('div');
     hd.appendChild(el('h3', null, s.aiTitle || s.title));
-    hd.appendChild(el('div', 'why', (spMap[s.id] ? nick(s) + ' · ' : '') + s.project + (s.state ? ' · ' + STATE_LABEL[s.state] : '')));
+    hd.appendChild(el('div', 'why', (spMap[s.id] ? nick(s) + ' · ' : '') + agentLabel(s) + ' · ' + s.project + (s.state ? ' · ' + STATE_LABEL[s.state] : '')));
     var x = el('button', 'x', 'Đóng'); x.addEventListener('click', closeDrawer);
     var kids = [];
     if (spMap[s.id]) kids.push(Chars.head(spMap[s.id]));
@@ -1118,6 +1120,7 @@
     }
     var kv = el('div', 'kv');
     function row(k, v) { if (v == null || v === '') return; kv.appendChild(el('div', null, k)); kv.appendChild(el('div', null, v)); }
+    row('Agent', agentLabel(s));
     row('Trạng thái', s.why ? s.why + (s.guess ? ' (suy đoán)' : '') : null);
     row('Thư mục', s.cwd);
     row('Nhánh git', s.gitBranch);
@@ -1127,16 +1130,17 @@
     if (s.ctx) row('Ngữ cảnh', s.ctx.pct + '% (' + s.ctx.used.toLocaleString('vi-VN') + ' / ' + s.ctx.window.toLocaleString('vi-VN') + ')');
     var tc = det && det.toolCount != null ? det.toolCount : s.toolCount;
     if (tc != null) row('Tool (đoạn cuối log)', tc + ' lần' + ((det && det.errorCount) || s.errorCount ? ', lỗi ' + ((det && det.errorCount) || s.errorCount) : ''));
-    row('Tiến trình', s.live ? 'pid ' + s.live.pid + (s.entrypoint ? ' · ' + s.entrypoint : '') : 'không chạy');
+    row('Tiến trình', s.agent === 'codex' ? 'Codex' + (s.originator ? ' · ' + s.originator : '') + ' (theo log)' : (s.live ? 'pid ' + s.live.pid + (s.entrypoint ? ' · ' + s.entrypoint : '') : 'không chạy'));
     row('Hoạt động cuối', new Date(s.lastActive).toLocaleString('vi-VN'));
-    row('Tin nhắn đầu', s.title);
-    if (s.lastPrompt && s.lastPrompt !== s.title) row('Tin nhắn gần nhất', s.lastPrompt);
+    var firstPrompt = s.agent === 'codex' ? s.firstPrompt : s.title;
+    row('Tin nhắn đầu', firstPrompt);
+    if (s.lastPrompt && s.lastPrompt !== firstPrompt) row('Tin nhắn gần nhất', s.lastPrompt);
     row('Session', s.id);
     f.appendChild(kv);
-    if (s.cwd || s.live) {
+    if (s.cwd || (s.live && s.agent !== 'codex')) {
       var a = el('div', 'dact'); a.style.marginTop = '8px';
       if (s.cwd) a.appendChild(openLink(s.cwd, 'Mở project trong VS Code'));
-      if (s.live && !REMOTE) { var sid = s.id; a.appendChild(offButton(function () { return findSession(sid); }, '⏻ Tắt session')); }
+      if (s.live && s.agent !== 'codex' && !REMOTE) { var sid = s.id; a.appendChild(offButton(function () { return findSession(sid); }, '⏻ Tắt session')); }
       f.appendChild(a);
     }
     if (s.lastAnswer && s.state !== 'needs-you') {
@@ -1158,7 +1162,7 @@
     else if (!items.length) f.appendChild(el('div', 'why', '(chưa có hội thoại)'));
     else items.forEach(function (it) {
       var dv = el('div', 'it ' + it.role + (it.error ? ' error' : ''));
-      dv.appendChild(el('div', 'r', ROLE[it.role] || it.role));
+      dv.appendChild(el('div', 'r', it.role === 'assistant' ? agentLabel(s) : (ROLE[it.role] || it.role)));
       dv.appendChild(el('div', 'x', it.role === 'tool' ? it.name + '  ' + (it.text || '') : it.text));
       f.appendChild(dv);
     });

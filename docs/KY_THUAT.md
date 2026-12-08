@@ -7,6 +7,7 @@
 | File | Vai trò |
 |---|---|
 | `server.js` | Server HTTP `127.0.0.1:4747`. `GET /` trả `index.html`; `GET /app.js`, `/chars.js`, `/qr.js` (danh sách cố định `STATIC_JS`); `GET /api/office` (session đang chạy, agent con, token, hạn mức, câu hỏi đang chờ `ask`, tâm trạng `mood`, các bước `steps`, câu trả lời cuối `lastAnswer`); `GET /api/history` (session cũ); `GET /api/session?id=` (các dòng cuối của một session); `GET/POST /api/phone` (chỉ localhost: trạng thái / bật / tắt xem trên điện thoại); `POST /api/close` (chỉ localhost: nút ⏻ tắt tiến trình của một session). Khi bật chia sẻ: nghe thêm IP wifi, cổng 4748. |
+| `codex.js` | Module phía server (không phục vụ qua HTTP): đọc log phiên OpenAI Codex (`~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl` và `~/.codex/session_index.jsonl`), suy trạng thái, trích bước tool, token và % ngữ cảnh. |
 | `index.html` | Khung trang + CSS. Mở `http://localhost:4747/#history` để vào thẳng tab Lịch sử, `#phone` để mở thẳng hộp thoại điện thoại. |
 | `app.js` | Logic giao diện: gom session thành văn phòng, bàn, thẻ việc, agent con, màn hình tường, Sếp Trâu, danh sách, ticker, ngăn chi tiết, Lịch sử, hộp thoại 📱, bố cục điện thoại. |
 | `chars.js` | Hình pixel tự vẽ trên lưới điểm ảnh (nhân viên 80 × 114, Sếp 80 × 144), xuất path SVG sắc cạnh; tường kính thành phố + sàn thảm (ảnh PNG sinh tại chỗ). 6 loài nhân viên, Sếp Trâu, mèo văn phòng, 8 món đồ đạc; mọi biểu cảm vẽ sẵn, đổi bằng `setMood`. |
@@ -146,6 +147,19 @@ Ngưỡng thời gian (`WORKING_MS`, `PENDING_MS`, `IDLE_MS`, kích thước đ�
 Ngoại lệ suy đoán ở cả hai cột: `status = idle` nhưng câu trả lời cuối kết thúc bằng `?` → xếp vào `needs-you` (Claude đang hỏi bạn).
 
 Tiêu đề chính lấy `ai-title` (tiêu đề Claude Code tự đặt), vì nhiều session mở đầu bằng "newtab". Tin nhắn đầu và tin nhắn gần nhất xem khi mở rộng dòng.
+
+### Nguồn dữ liệu OpenAI Codex (`codex.js`)
+
+- **Nguồn chỉ đọc:** `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl` (chỉ quét 7 ngày dương lịch gần nhất theo tên thư mục, bỏ qua `archived_sessions/`) và `~/.codex/session_index.jsonl` (lấy `thread_name` làm tiêu đề). Nếu thiếu `~/.codex` hoặc `sessions/` thì bỏ qua không lỗi.
+- **Đọc tiết kiệm & chịu lỗi:** đọc phần đầu một lần (`session_meta`, tin nhắn người dùng đầu tiên, bỏ qua tin nhắn hệ thống bắt đầu bằng `<environment_context` hoặc `# AGENTS.md instructions`), mỗi lần đọc tối đa `TAIL_BYTES` ở đuôi. Khi log nối tiếp, giữ trạng thái đã thấy và chỉ đọc phần mới trong cửa sổ này. Nếu quét lạnh hoặc phần ghi thêm vượt cửa sổ, dữ liệu ở đoạn giữa có thể bị bỏ qua; dòng JSON hỏng bị bỏ qua. Nếu `session_meta` dài hơn cửa sổ đọc đầu, lấy UUID cuối tên file làm `id` và lấy `cwd` từ `turn_context`.
+- **Trạng thái (luôn đánh dấu "suy đoán" vì Codex không có file tiến trình):**
+  - Log cũ hơn `IDLE_MS` (15 phút) → `idle` và chuyển sang tab Lịch sử; trong vòng `IDLE_MS` thì hiện trong văn phòng.
+  - Trong lượt hiện tại có `function_call` / `custom_tool_call` chưa có output quá `PENDING_MS` (8 giây) tính từ timestamp của tool và `approval_policy` mới nhất khác `never` → `needs-you` (có thể đang chờ duyệt quyền, hoặc tool chạy lâu). Tool chưa có output bị bỏ khi lượt đóng hoặc lượt mới bắt đầu.
+  - Lượt đang mở (`task_started` chưa có `task_complete` / `turn_aborted` sau đó) → `working`. Quét lạnh mà đuôi log bị cắt và không thấy sự kiện lượt nào → coi là lượt đang chạy.
+  - Câu trả lời cuối của lượt kết thúc bằng `?` → `needs-you`.
+  - Nếu chưa có thông tin lượt và log vừa đổi trong `WORKING_MS` (10 giây) → `working`. Các trường hợp còn lại → `done`.
+- **Token & ngữ cảnh:** lấy từ `event_msg` `token_count` cuối cùng có `info` khác `null` đã đọc (`tok = input_tokens - cached_input_tokens + output_tokens`, `ctx = last_token_usage.input_tokens / model_context_window` giới hạn 100%).
+- **Giới hạn đã biết (Codex):** không có nút ⏻ tắt tiến trình (`POST /api/close` chỉ tìm file live của Claude); không đọc sub-agent, hạn mức 5H/7D hay kho SQLite của Codex Desktop; không đoán lỗi từ chữ trong output tool (`errorCount` luôn bằng 0); session mở lâu hơn 7 ngày không hiện; session chạy qua nửa đêm được cộng nguyên tổng token vào "hôm nay".
 
 ## Kiểm tra an toàn
 

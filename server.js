@@ -67,12 +67,13 @@ function claudeDirs() {
 }
 
 // ===== Đọc một phần file (chỉ đọc) =====
-function readRange(file, start, len) {
+function readRange(file, start, len, raw = false) {
   const fd = fs.openSync(file, 'r');
   try {
     const buf = Buffer.alloc(len);
     const n = fs.readSync(fd, buf, 0, len, start);
-    return buf.subarray(0, n).toString('utf8');
+    const bytes = buf.subarray(0, n);
+    return raw ? bytes : bytes.toString('utf8');
   } finally { fs.closeSync(fd); }
 }
 
@@ -132,11 +133,11 @@ function resultText(b) {
 function toolVerb(name, summary) {
   const n = name || '';
   const s = summary ? ': ' + summary : '';
-  if (/^(Read|NotebookRead)$/.test(n)) return 'Đang đọc' + s;
-  if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(n)) return 'Đang sửa' + s;
-  if (/^(Bash|PowerShell)$/.test(n)) return 'Đang chạy lệnh' + s;
-  if (/^(Grep|Glob)$/.test(n)) return 'Đang tìm' + s;
-  if (/^Web(Fetch|Search)$/.test(n)) return 'Đang tra web' + s;
+  if (/^(Read|NotebookRead|read_file|view_image)$/.test(n)) return 'Đang đọc' + s;
+  if (/^(Edit|Write|MultiEdit|NotebookEdit|apply_patch)$/.test(n)) return 'Đang sửa' + s;
+  if (/^(Bash|PowerShell|exec_command|shell_command|shell|write_stdin)$/.test(n)) return 'Đang chạy lệnh' + s;
+  if (/^(Grep|Glob|grep_files|find_files|list_dir)$/.test(n)) return 'Đang tìm' + s;
+  if (/^(Web(Fetch|Search)|web_search|search_web)$/.test(n)) return 'Đang tra web' + s;
   if (n === 'Agent' || n === 'Task') return 'Giao việc cho agent' + s;
   if (n === 'AskUserQuestion') return 'Đang hỏi anh';
   if (n === 'TodoWrite') return 'Cập nhật danh sách việc';
@@ -422,17 +423,19 @@ function closeSession(id) {
 
 // ===== Suy ra trạng thái =====
 function endsWithQuestion(s) { return typeof s === 'string' && /[?？]\s*[`*_)"'”]*\s*$/.test(s); }
+function agentName(s) { return s && s.agent === 'codex' ? 'Codex' : 'Claude'; }
 
 function deriveState(s, now) {
   const age = now - s.lastActive;
   const L = s.live;
   const lc = s.lastConv;
+  const an = agentName(s);
   const idleWhy = 'Không hoạt động hơn ' + Math.round(IDLE_MS / 60000) + ' phút';
   if (L) {
     if (L.status === 'waiting') return { state: 'needs-you', why: 'Đang chờ anh' + (L.waitingFor ? ': ' + L.waitingFor : ''), guess: false };
     if (L.status === 'busy') return { state: 'working', why: activityOf(lc) || 'Đang chạy', guess: false };
     if (age > IDLE_MS) return { state: 'idle', why: idleWhy, guess: false };
-    if (lc && lc.kind === 'assistant-text' && endsWithQuestion(lc.text)) return { state: 'needs-you', why: 'Claude vừa hỏi anh (đoán từ dấu ? cuối câu)', guess: true };
+    if (lc && lc.kind === 'assistant-text' && endsWithQuestion(lc.text)) return { state: 'needs-you', why: an + ' vừa hỏi anh (đoán từ dấu ? cuối câu)', guess: true };
     return { state: 'done', why: 'Đã trả lời xong, chờ lượt của anh', guess: false };
   }
   // Không có file trạng thái (session đã đóng, hoặc bản Claude Code không ghi file này): suy từ log.
@@ -440,10 +443,10 @@ function deriveState(s, now) {
   if (age > IDLE_MS) return { state: 'idle', why: idleWhy, guess: false };
   if (s.pendingTool && age > PENDING_MS) {
     const ask = s.pendingTool.name === 'AskUserQuestion';
-    return { state: 'needs-you', why: ask ? 'Claude đang hỏi anh (AskUserQuestion chưa có trả lời)' : 'Tool ' + s.pendingTool.name + ' chưa có kết quả: có thể chờ duyệt quyền, tool chạy lâu, hoặc session đã đóng', guess: true };
+    return { state: 'needs-you', why: ask ? an + ' đang hỏi anh (AskUserQuestion chưa có trả lời)' : 'Tool ' + s.pendingTool.name + ' chưa có kết quả: có thể chờ duyệt quyền, tool chạy lâu, hoặc session đã đóng', guess: true };
   }
-  if (lc && lc.kind === 'assistant-text' && endsWithQuestion(lc.text)) return { state: 'needs-you', why: 'Claude vừa hỏi anh', guess: true };
-  if (lc && lc.kind === 'assistant-text') return { state: 'done', why: 'Claude đã trả lời xong (theo log)', guess: true };
+  if (lc && lc.kind === 'assistant-text' && endsWithQuestion(lc.text)) return { state: 'needs-you', why: an + ' vừa hỏi anh', guess: true };
+  if (lc && lc.kind === 'assistant-text') return { state: 'done', why: an + ' đã trả lời xong (theo log)', guess: true };
   return { state: 'done', why: 'Không thấy tiến trình đang chạy', guess: true };
 }
 
@@ -453,16 +456,17 @@ const WAITING_VI = {
   'sandbox request': 'Xin quyền ra ngoài sandbox', 'worker request': 'Agent phụ xin quyền', 'goal proposal': 'Đề xuất mục tiêu chờ anh duyệt',
 };
 function askOf(s, tail) {
+  const an = agentName(s);
   const p = s.pendingTool;
   const st = p && p.step;
-  if (st && st.kind === 'ask') return { kind: 'question', title: 'Claude hỏi anh', questions: st.questions };
+  if (st && st.kind === 'ask') return { kind: 'question', title: an + ' hỏi anh', questions: st.questions };
   if (st && st.kind === 'plan') return { kind: 'plan', title: 'Duyệt kế hoạch', text: st.text };
   if (st) {
     const what = st.kind === 'term' ? st.cmd : st.kind === 'edit' || st.kind === 'read' ? st.file : (st.cmd || st.title);
     return { kind: 'permission', title: 'Xin quyền: ' + st.name, text: what || '', desc: st.desc || '', step: st };
   }
   const lc = s.lastConv;
-  if (lc && lc.kind === 'assistant-text') return { kind: 'text', title: 'Claude hỏi anh', text: lastPara(tail.lastAnswer ? tail.lastAnswer.text : lc.text, 500) };
+  if (lc && lc.kind === 'assistant-text') return { kind: 'text', title: an + ' hỏi anh', text: lastPara(tail.lastAnswer ? tail.lastAnswer.text : lc.text, 500) };
   const w = s.live && s.live.waitingFor;
   if (w) return { kind: 'other', title: WAITING_VI[w] || w, text: '' };
   return { kind: 'other', title: 'Đang chờ anh', text: '' };
@@ -542,6 +546,15 @@ function subagentsOf(sessDir, now, parentLive, wantDetail, todayStart, onAccount
   return list;
 }
 
+// ===== Hỗ trợ OpenAI Codex (~/.codex) =====
+const HELPERS = {
+  readRange, parseLines, cut, cleanUserText, lastPara, endsWithQuestion,
+  deriveState, askOf, moodOf, activityOf, toolVerb, dayKey,
+  HEAD_BYTES, HEAD_MAX, TAIL_BYTES, TAIL_MAX, WORKING_MS, PENDING_MS, IDLE_MS,
+  TAIL_ITEMS, TEXT_MAX, STEPS_KEEP, STEP_MAX, OUT_MAX, ANSWER_MAX,
+};
+const codex = require('./codex').create(HELPERS);
+
 // ===== Quét =====
 const fileCache = new Map(); // file -> { mtimeMs, size, head, tail }
 let scanCache = { at: 0, result: null };
@@ -588,6 +601,7 @@ function scan() {
         const lastActive = Math.max(st.mtimeMs, (L && L.statusUpdatedAt) || 0);
         const cwd = (L && L.cwd) || c.tail.cwd || c.head.cwd || null;
         const s = {
+          agent: 'claude',
           id, cwd, project: cwd ? path.basename(cwd) : proj,
           title: c.head.firstPrompt || c.tail.lastPrompt || (L && L.name) || '(chưa có tin nhắn)',
           aiTitle: c.tail.aiTitle || c.head.aiTitle || null,
@@ -625,7 +639,7 @@ function scan() {
           office.push(s);
         } else {
           if (st.mtimeMs >= todayStart) { addToday(account(file, st.size)); subagentsOf(sessDir, now, false, false, todayStart, addToday); }
-          history.push({ id, cwd: s.cwd, project: s.project, title: s.title, aiTitle: s.aiTitle, lastPrompt: s.lastPrompt, gitBranch: s.gitBranch, lastActive, size: st.size });
+          history.push({ agent: 'claude', id, cwd: s.cwd, project: s.project, title: s.title, aiTitle: s.aiTitle, lastPrompt: s.lastPrompt, gitBranch: s.gitBranch, lastActive, size: st.size });
         }
         if (st.mtimeMs >= todayStart) today.sessions++;
       }
@@ -635,7 +649,7 @@ function scan() {
       if (seen.has(id)) continue;
       // Tiến trình "claude -p" do công cụ khác gọi (vd dịch thuật, --no-session-persistence): không phải session làm việc
       if (/^sdk/.test(L.entrypoint || '')) continue;
-      const s = { id, cwd: L.cwd, project: L.cwd ? path.basename(L.cwd) : '?', title: L.name || '(session mới)', aiTitle: null,
+      const s = { agent: 'claude', id, cwd: L.cwd, project: L.cwd ? path.basename(L.cwd) : '?', title: L.name || '(session mới)', aiTitle: null,
         startedAt: L.startedAt || now, lastActive: L.statusUpdatedAt || L.startedAt || now, live: L, items: [], subagents: [], subagentTotal: 0, tokens: null, steps: [] };
       Object.assign(s, deriveState(s, now));
       const noTail = analyzeTail([], false);
@@ -647,6 +661,12 @@ function scan() {
       office.push(s);
     }
   }
+  const cx = codex.scan(now);
+  for (const s of cx.office) office.push(s);
+  for (const h of cx.history) history.push(h);
+  today.tok += cx.today.tok;
+  today.out += cx.today.out;
+  today.sessions += cx.today.sessions;
   const rank = { 'needs-you': 0, working: 1, done: 1, idle: 1 };
   office.sort((a, b) => rank[a.state] - rank[b.state] || (a.startedAt || 0) - (b.startedAt || 0));
   history.sort((a, b) => b.lastActive - a.lastActive);
@@ -661,7 +681,7 @@ function sessionDetail(id) {
   for (const [file, c] of fileCache) {
     if (path.basename(file, '.jsonl') === id) return { id, items: c.tail.items, title: c.head.firstPrompt, lastPrompt: c.tail.lastPrompt, cwd: c.tail.cwd || c.head.cwd, toolCount: c.tail.toolCount, errorCount: c.tail.errorCount };
   }
-  return null;
+  return codex.sessionDetail(id);
 }
 
 // ===== HTTP =====
@@ -818,7 +838,6 @@ function phoneWatch() {
     if (from && from !== pick.ip) phone.changed = { from, to: pick.ip, at: Date.now() };
   });
 }
-setInterval(phoneWatch, 5000).unref();
 function phoneStart(ip, renew, cb) {
   let done = false; const fin = (e) => { if (!done) { done = true; cb(e); } };
   if (!lanIps().some((x) => x.ip === ip)) return fin(new Error('IP không thuộc mạng nội bộ của máy.'));
@@ -863,17 +882,23 @@ function lanHandler(req, res) {
   }
 }
 
-server.on('error', (e) => {
-  if (e.code === 'EADDRINUSE') { console.error('Cổng ' + PORT + ' đang được dùng (có thể Session Hub đã chạy).'); process.exit(98); }
-  console.error(e); process.exit(1);
-});
-server.listen(PORT, HOST, () => {
-  // Server thử nghiệm (SESSION_HUB_NO_STATE=1) không ghi đè .server.json của server chính
-  if (!process.env.SESSION_HUB_NO_STATE) { try { fs.writeFileSync(STATE_FILE, JSON.stringify({ pid: process.pid, port: PORT, startedAt: Date.now() })); } catch { /* không bắt buộc */ } }
-  console.log('Session Hub: http://localhost:' + PORT + '  (thư mục Claude: ' + claudeDirs().join(', ') + ')');
-});
 function cleanup() {
   try { const j = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); if (j.pid === process.pid) fs.unlinkSync(STATE_FILE); } catch { /* bỏ qua */ }
 }
-process.on('exit', cleanup);
-for (const sig of ['SIGINT', 'SIGTERM', 'SIGBREAK', 'SIGHUP']) process.on(sig, () => process.exit(0));
+
+if (require.main === module) {
+  setInterval(phoneWatch, 5000).unref();
+  server.on('error', (e) => {
+    if (e.code === 'EADDRINUSE') { console.error('Cổng ' + PORT + ' đang được dùng (có thể Session Hub đã chạy).'); process.exit(98); }
+    console.error(e); process.exit(1);
+  });
+  server.listen(PORT, HOST, () => {
+    // Server thử nghiệm (SESSION_HUB_NO_STATE=1) không ghi đè .server.json của server chính
+    if (!process.env.SESSION_HUB_NO_STATE) { try { fs.writeFileSync(STATE_FILE, JSON.stringify({ pid: process.pid, port: PORT, startedAt: Date.now() })); } catch { /* không bắt buộc */ } }
+    console.log('Session Hub: http://localhost:' + PORT + '  (thư mục Claude: ' + claudeDirs().join(', ') + ')');
+  });
+  process.on('exit', cleanup);
+  for (const sig of ['SIGINT', 'SIGTERM', 'SIGBREAK', 'SIGHUP']) process.on(sig, () => process.exit(0));
+}
+
+module.exports = { HELPERS, deriveState, askOf, closeSession, scan, sessionDetail, codex };
