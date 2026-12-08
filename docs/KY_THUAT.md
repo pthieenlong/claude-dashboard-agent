@@ -33,7 +33,9 @@ node server.js
 
 Trong trình duyệt, bấm **🔔** một lần để nhận thông báo desktop khi một session chuyển sang "Chờ anh". Trong webview, thông báo hiện thành thông báo của VS Code (có nút "Mở project").
 
-**Sau khi sửa `server.js`** phải tắt rồi mở lại server (`Close Session Hub.cmd` → `Open Session Hub.cmd`). `Open` thấy cổng 4747 đã mở thì chỉ mở trình duyệt, không thay server: nếu tính năng mới chưa có, xem `Close` có báo "Da tat" không. Sửa `index.html`, `app.js`, `chars.js`, `qr.js` thì chỉ cần F5.
+**macOS:** `Open Session Hub.command` / `Close Session Hub.command` làm đúng việc của hai file `.cmd` (bấm đúp trong Finder hoặc chạy trong Terminal; đổi cổng bằng biến `PORT`). `Open` chỉ coi là đã chạy khi `/api/office` trả lời đúng Session Hub; `Close` chỉ dừng tiến trình `node` ghi trong `.server.json`, hoặc tiến trình `node` đang nghe cổng và trả lời đúng `/api/office`.
+
+**Sau khi sửa `server.js`** phải tắt rồi mở lại server (`Close Session Hub.cmd` → `Open Session Hub.cmd`, trên macOS là hai file `.command`). `Open` thấy cổng 4747 đã mở thì chỉ mở trình duyệt, không thay server: nếu tính năng mới chưa có, xem `Close` có báo "Da tat" không. Sửa `index.html`, `app.js`, `chars.js`, `qr.js` thì chỉ cần F5.
 
 ## Xem trên điện thoại qua wifi
 

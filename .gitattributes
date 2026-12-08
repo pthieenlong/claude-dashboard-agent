@@ -1,3 +1,4 @@
 # Tự chuẩn hoá kết thúc dòng; file .cmd luôn CRLF để cmd.exe chạy đúng
 * text=auto
 *.cmd text eol=crlf
+*.command text eol=lf

@@ -58,7 +58,7 @@ Không có chỗ nào nhìn hết một lượt. **Session Hub là chỗ đó** 
 
 1. Tải mã: `git clone` kho này, hoặc bấm **Code → Download ZIP** trên GitHub rồi giải nén.
 2. Cài [Node.js](https://nodejs.org) nếu máy chưa có (kiểm tra: `node --version`).
-3. Bấm đúp **`Open Session Hub.cmd`**: tự chạy server ngầm và mở `http://localhost:4747/` trong trình duyệt. Tắt bằng **`Close Session Hub.cmd`**.
+3. Bấm đúp **`Open Session Hub.cmd`**: tự chạy server ngầm và mở `http://localhost:4747/` trong trình duyệt. Tắt bằng **`Close Session Hub.cmd`**. Trên macOS: bấm đúp **`Open Session Hub.command`** / **`Close Session Hub.command`** (lần đầu nếu macOS chặn: chuột phải → Open).
 4. Mở một session Claude Code bất kỳ; vài giây sau nhân viên của session đó xuất hiện trong văn phòng.
 
 Chạy tay, dùng trong VS Code, cấu hình, cách hoạt động: xem [tài liệu kỹ thuật](docs/KY_THUAT.md).
