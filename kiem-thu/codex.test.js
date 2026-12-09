@@ -179,7 +179,7 @@ describe('Codex session parsing and state derivation', () => {
     assert.match(s.why, /Codex/);
     assert.doesNotMatch(s.why, /Claude/);
     assert.equal(s.ask.kind, 'text');
-    assert.equal(s.ask.title, 'Codex hỏi anh');
+    assert.equal(s.ask.title, 'Codex hỏi bro');
     assert.match(s.ask.text, /PostgreSQL hay SQLite\?/);
   });
 
@@ -609,18 +609,18 @@ describe('Codex session parsing and state derivation', () => {
       now,
     );
     assert.equal(claudeQ.state, 'needs-you');
-    assert.equal(claudeQ.why, 'Claude vừa hỏi anh');
+    assert.equal(claudeQ.why, 'Claude vừa hỏi bro');
 
     const claudeAsk = serverMod.askOf(
       { agent: 'claude', live: null, lastConv: { kind: 'assistant-text', text: 'Tiếp tục?' }, pendingTool: null },
       { lastAnswer: { text: 'Tiếp tục?' } },
     );
-    assert.equal(claudeAsk.title, 'Claude hỏi anh');
+    assert.equal(claudeAsk.title, 'Claude hỏi bro');
 
     const codexAsk = serverMod.askOf(
       { agent: 'codex', live: null, lastConv: { kind: 'assistant-text', text: 'Tiếp tục?' }, pendingTool: null },
       { lastAnswer: { text: 'Tiếp tục?' } },
     );
-    assert.equal(codexAsk.title, 'Codex hỏi anh');
+    assert.equal(codexAsk.title, 'Codex hỏi bro');
   });
 });

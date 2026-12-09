@@ -29,7 +29,7 @@ Không có chỗ nào nhìn hết một lượt. **Session Hub là chỗ đó** 
 
 ## Điểm nổi bật
 
-- 🏢 **Mỗi project một văn phòng, mỗi session một nhân viên.** 6 loài thú pixel: Mèo Code, Bò Sữa Cày Cuốc, Hamster Vận Hành, Lười Siêu Cấp, Cừu Đếm Bug, Rắn Văn Phòng. Nét mặt theo dữ liệu thật: gõ phím khi đang làm, giơ bảng "?" khi chờ bạn, ôm đầu khi gặp lỗi, gục xuống khi ngữ cảnh gần đầy, ngủ gật khi rảnh. Bạn là **Sếp Trâu** đứng sau lưng, chỉ lên tiếng khi có việc chờ.
+- 🏢 **Mỗi project một văn phòng, mỗi session một nhân viên.** 7 nhân vật pixel: Mèo Code, Bò Sữa Cày Cuốc, Hamster Vận Hành, Lười Siêu Cấp, Cừu Đếm Bug, Rắn Văn Phòng, Ma Bánh Bao. Nét mặt theo dữ liệu thật: gõ phím khi đang làm, giơ bảng "?" khi chờ bạn, ôm đầu khi gặp lỗi, gục xuống khi ngữ cảnh gần đầy, ngủ gật khi rảnh. Bạn là **Sếp Rồng** đứng sau lưng, chỉ lên tiếng khi có việc chờ.
 - 🧑‍🤝‍🧑 **Agent con ngồi bàn tròn.** Thấy đủ từng agent con đang làm hoặc vừa xong, mỗi con một nhãn token riêng, rê chuột xem việc nó đang làm.
 - 🔔 **Báo đúng lúc.** Thông báo desktop và âm báo khi có session chờ bạn; trong VS Code thành thông báo của VS Code, có nút mở thẳng project.
 - 🪟 **Nhảy thẳng vào VS Code.** Một cú bấm mở đúng cửa sổ của project đó.

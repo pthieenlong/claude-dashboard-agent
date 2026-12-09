@@ -27,14 +27,14 @@
   function cell(r, node, label) { var c = document.createElement('div'); c.className = 'c'; c.appendChild(node); c.appendChild(document.createTextNode(label)); r.appendChild(c); }
   function newRow(label) { var r = document.createElement('div'); r.className = 'row'; var h = document.createElement('div'); h.className = 'h'; h.textContent = label; r.appendChild(h); out.appendChild(r); return r; }
   var only = location.hash.slice(1);
-  ['meo', 'bo', 'ham', 'luoi', 'cuu', 'ran'].forEach(function (k) {
+  Chars.SPECIES.map(function (s) { return s.key; }).forEach(function (k) {
     if (only && only !== k) return;
     var r = newRow(k);
     moods.forEach(function (m) { var x = Chars.staff(k); x.setMood(m); cell(r, x.svg, m); });
   });
   var r = newRow('Sếp');
-  var b = Chars.boss(); b.svg.style.width = '120px'; b.svg.style.height = '216px'; cell(r, b.svg, 'stern');
-  ['meo', 'bo', 'ham', 'luoi', 'cuu', 'ran', 'trau'].forEach(function (k) { var h = Chars.head(k); h.style.width = '64px'; h.style.height = '64px'; cell(r, h, k); });
+  var b = Chars.boss(); b.svg.style.width = '120px'; b.svg.style.height = '216px'; cell(r, b.svg, 'boss');
+  Chars.SPECIES.map(function (s) { return s.key; }).concat(Chars.BOSS.key).forEach(function (k) { var h = Chars.head(k); h.style.width = '64px'; h.style.height = '64px'; cell(r, h, k); });
 
   var pr = newRow('Đồ đạc');
   ['shelf', 'printer', 'cooler', 'plant', 'cabinet', 'papers', 'coffee', 'board'].forEach(function (k) { var p = Chars.prop(k); p.style.height = '120px'; p.style.width = 'auto'; cell(pr, p, k); });

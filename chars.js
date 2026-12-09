@@ -22,7 +22,7 @@
   // k < 1: tối đi; k > 1: pha trắng
   function mix(c, k) { return '#' + rgb(c).map(function (v) { v = k <= 1 ? v * k : v + (255 - v) * (k - 1); return ('0' + Math.round(Math.max(0, Math.min(255, v))).toString(16)).slice(-2); }).join(''); }
 
-  // ===== Danh sách loài (6 loài) =====
+  // ===== Danh sách loài (7 loài) =====
   var SPECIES = [
     { key: 'meo', nick: 'Mèo Code', fur: '#a3a3b3', fur2: '#efedf4', ear: 'cat', mark: '#77778c', jacket: '#3b3f5c', tie: '#5b8def', glasses: true, muzzle: true, nose: '#e07a92', whisk: '#e6e4ec' },
     { key: 'bo', nick: 'Bò Sữa Cày Cuốc', fur: '#f4f1ec', fur2: '#f3b5c0', ear: 'cow', patch: '#2e2a33', jacket: '#3a5a8a', tie: '#e8b23a', snout: true, nostril: '#c9707f' },
@@ -30,10 +30,11 @@
     { key: 'luoi', nick: 'Lười Siêu Cấp', fur: '#a08263', fur2: '#ead9bb', jacket: '#4a5a7a', tie: '#d9577a', sloth: true },
     { key: 'cuu', nick: 'Cừu Đếm Bug', fur: '#f3dfca', fur2: '#fff6ea', wool: '#f7f3ea', ear: 'sheep', jacket: '#5a4a7a', tie: '#e8a33a', sheep: true },
     { key: 'ran', nick: 'Rắn Văn Phòng', fur: '#6cbf5f', fur2: '#cdeda2', mark: '#4a9445', jacket: '#2f4a3a', tie: '#e5484d', snake: true },
+    { key: 'ma', nick: 'Ma Bánh Bao', fur: '#f7f5ff', fur2: '#ffffff', shirt: '#f7f5ff', tie: '#ff8fab', ghost: true },
   ];
-  // Sếp = Trâu (đại diện người dùng)
-  var BOSS = { key: 'trau', nick: 'Sếp Trâu', fur: '#62564f', fur2: '#93857c', ear: 'horn', jacket: '#2a2540', tie: '#e5484d', snout: true, nostril: '#4a3838', tuft: '#3f3530' };
-  var BYKEY = {}; SPECIES.forEach(function (s) { BYKEY[s.key] = s; }); BYKEY.trau = BOSS;
+  // Sếp = Rồng (đại diện người dùng)
+  var BOSS = { key: 'rong', nick: 'Sếp Rồng', fur: '#6fd0a0', fur2: '#fff0c2', ear: 'dragon', jacket: '#2a2540', tie: '#e5484d', muzzle: true, nose: '#2f7a55', dragon: true, gold: '#ffd66b', spike: '#ff9f87', wing: '#ffc9b5' };
+  var BYKEY = {}; SPECIES.forEach(function (s) { BYKEY[s.key] = s; }); BYKEY.rong = BOSS;
 
   // tư thế tay: [tay trái, tay phải] (vai → khuỷu → bàn tay), toạ độ gốc 120 × 172, đổi bằng pq()
   var POSES = {
@@ -66,8 +67,8 @@
     sleep: { eyes: 'closed', mouth: 'smile', arms: 'sleep', pose: 'down' },
     yawn: { eyes: 'tired', mouth: 'shout', arms: 'up' },
     wake: { eyes: 'happy', mouth: 'o', arms: 'up' },
-    // Sếp (người dùng): luôn khoanh tay, mặt nghiêm
-    stern: { eyes: 'look', mouth: 'flat', arms: 'cross', brow: 1 },
+    // Sếp (người dùng): luôn khoanh tay, mắt long lanh, miệng chữ w
+    boss: { eyes: 'cute', mouth: 'cat', arms: 'cross' },
   };
   function show(g, on) { if (g) g.style.display = on ? '' : 'none'; }
   function makeSetter(svg, parts, s) {
@@ -178,6 +179,12 @@
       t.seg([[28.5, 19.4], [32.5, 17.6], [35.2, 13]], .7, '#d6c49d');
       t.ell(34.6, 25.5, 3.8, 1.9, s.fur); t.ell(35, 25.6, 2.2, .9, mix(s.fur, 1.3)); // tai trâu chìa ngang
     },
+    dragon: function (t, s) {
+      t.poly([[25.5, 19.5], [28.8, 18.8], [31.4, 14.6], [31.8, 10.8], [29.8, 11.8], [27.8, 15], [25.5, 16.2]], s.gold); // sừng ngắn, tròn
+      t.ell(30.8, 11.6, 1.1, 1.1, s.gold);
+      t.poly([[32, 23], [37, 20.4], [36.2, 23.8], [37, 26.6], [32.5, 26.6]], mix(s.fur, .82)); // vây tai nhỏ
+      t.seg([[33.2, 24.6], [36.2, 22.4]], .5, mix(s.fur, .68));
+    },
   };
   function shadedEll(t, cx, cy, rx, ry, col) { t.ell(cx + .4, cy + .6, rx, ry, mix(col, .84)); t.ell(cx, cy, rx - .45, ry - .55, col); }
 
@@ -203,6 +210,14 @@
     if (s.key === 'meo') { t.px(39, 34, 2, 6, s.mark); t.sym(function (u) { u.px(33, 36, 2, 4, s.mark); u.px(66, 50, 1, 3, s.mark); }); }
     if (s.patch) { t.ell(27.5, 21.5, 5.6, 4.4, s.patch, s.fur); t.ell(11, 31.5, 3.2, 2.8, s.patch, s.fur); t.ell(5.2, 24.6, 4.6, 2.4, s.patch, s.fur); }
     if (s.tuft) t.sym(function (u) { u.poly([[17, 17.5], [18.6, 13.2], [20.2, 16.8]], s.tuft); });
+    if (s.ghost) { // núm bánh bao trên đỉnh đầu + nếp gấp
+      t.ell(20.3, 16.9, 2.6, 1.9, mix(s.fur, .84)); t.ell(20, 16.5, 2.2, 1.5, s.fur);
+      [[[20, 17.6], [15.5, 20.2]], [[20, 17.6], [24.5, 20.2]], [[20, 17.8], [18.2, 21]], [[20, 17.8], [21.8, 21]]].forEach(function (P) { t.seg(P, .45, mix(s.fur, .86)); });
+    }
+    if (s.dragon) {
+      t.poly([[18.4, 17], [20, 13.4], [21.6, 17]], s.spike); t.ell(20, 14.4, .9, .9, s.spike); // gai tròn đỉnh đầu
+      t.sym(function (u) { u.poly([[14.2, 19], [15.4, 15.8], [17, 17.8]], s.spike); });
+    }
     if (s.sloth) {
       t.ell(20, 29.4, 10.6, 8.2, s.fur2);
       t.sym(function (u) { u.poly([[23.3, 26], [28.6, 25.4], [31.4, 29.6], [27.6, 31.6], [23.4, 29.2]], '#6e5034'); });
@@ -219,8 +234,10 @@
     if (!s.sloth) t.sym(function (u) { u.px(18, 62, 4, 2, '#ff9fb0'); }); // má hồng
     // mũi
     if (s.snout) t.sym(function (u) { u.stamp(31, 65, ['.NN', 'NNN', 'NN.'], { N: s.nostril }); });
+    if (s.dragon) t.sym(function (u) { u.px(15, 62, 7, 3, '#ffa9bb'); u.px(16, 62, 1, 1, '#ffd0da'); }); // má hồng to
     else if (s.sloth) t.stamp(36, 59, ['.NNNNNN.', 'NNNNNNNN', '.NNNNNN.'], { N: '#3a2a20' });
     else if (s.snake) t.sym(function (u) { u.px(36, 60, 2, 1, '#2d5a2a'); });
+    else if (s.ghost) { /* ma không có mũi */ }
     else if (s.sheep) t.stamp(37, 61, ['NNNNNN', '.NNNN.', '..NN..'], { N: '#b5737f' });
     else t.stamp(37, 59, ['NNNNNN', '.NNNN.', '..NN..'], { N: s.nose || '#c46a80' });
     if (s.whisk) t.sym(function (u) { u.stamp(53, 61, ['......WW', '..WWWW..', 'WW......', '........', 'WWWWWWWW'], { W: s.whisk }); });
@@ -239,6 +256,7 @@
     eyes.closed = stampG(head, 'eyes e-closed', twin(['D....D', '.D..D.', '..DD..'], 56));
     eyes.tired = stampG(head, 'eyes e-tired', twin(['DDDDDD', '.DDDD.', '.DWDD.', '..DD..', '......', '.PPPP.'], 54));
     eyes.panic = stampG(head, 'eyes e-panic', mirr(['DD...', '..DD.', '....D', '..DD.', 'DD...'], 53));
+    eyes.cute = stampG(head, 'eyes e-cute', twin(['.DDDD.', 'DWWDDD', 'DWWDDD', 'DDDDDD', 'DDDDWD', 'DDDDDD', '.DDDD.'], 52));
     eyes.wide = stampG(head, 'eyes e-wide', twin(['.DDDD.', 'DWWWWD', 'DWDDWD', 'DWDDWD', 'DWWWWD', '.DDDD.'], 52));
     var brow = stampG(head, 'brow', mirr(['DD.....', '.DDD...', '...DDD.', '.....DD'], 45));
     var mouth = {};
@@ -246,7 +264,8 @@
     mouth.flat = stampG(head, null, mid(['DDDDDD'], my + 1));
     mouth.o = stampG(head, null, mid(['.DD.', 'DMMD', 'DMMD', '.DD.'], my));
     mouth.grin = stampG(head, null, mid(['DDDDDDDD', 'DMMMMMMD', 'DMMMMMMD', '.DMTTMD.', '..DDDD..'], my));
-    mouth.wavy = stampG(head, null, mid(['.DD..DD.', 'D..DD..D'], my));
+    mouth.cat = stampG(head, null, mid(['D..DD..D', '.DD..DD.'], my));
+    mouth.wavy =stampG(head, null, mid(['.DD..DD.', 'D..DD..D'], my));
     mouth.shout = stampG(head, null, mid(['..DDDD..', '.DMMMMD.', 'DMMMMMMD', 'DMMTTMMD', '.DMTTMD.', '..DDDD..'], my));
     mouth.grit = stampG(head, null, mid(['DDDDDDDDDD', 'DWWDWWDWWD', 'DWWDWWDWWD', 'DDDDDDDDDD'], my));
     if (s.snake) stampG(head, 'tongue', mid(['.RR.', '.RR.', '.RR.', 'R..R'], my + 3));
@@ -284,6 +303,11 @@
   // ===== Thân =====
   function pxBody(p, s) {
     var t = new Px(CW, BH, K), shirt = s.shirt || '#eef1f7';
+    if (s.ghost) { // thân ma tròn, nơ hồng
+      t.ell(20.4, 47.9, 10, 8.6, mix(s.fur, .84)); t.ell(20, 47.4, 9.5, 8.1, s.fur); // gọn trong khung, không lòi dưới bàn
+      t.stamp(34, 79, ['TT....TT', 'TTTTTTTT', 'TTTWWTTT', 'TTTTTTTT', 'TT....TT'], { T: s.tie, W: mix(s.tie, 1.4) });
+      return t.outline().draw(p, 'body');
+    }
     t.poly([[10.6, 56.5], [11.4, 43], [13, 39.6], [20, 38.6], [27, 39.6], [28.6, 43], [29.4, 56.5]], shirt); // đáy thân khuất sau bàn
     if (s.jacket) t.sym(function (u) { u.poly([[29.4, 56.5], [28.6, 43], [27, 39.6], [22.2, 38.6], [20.3, 46], [19.7, 56.5]], s.jacket); u.rect(28, 42, .5, 14.5, mix(s.jacket, .8)); u.seg([[22.2, 39], [20.9, 45.5]], .5, mix(s.jacket, 1.3)); });
     else t.sym(function (u) { u.rect(28, 42, .5, 14.5, mix(shirt, .85)); });
@@ -367,33 +391,41 @@
     return { svg: svg, setMood: setMood, species: s };
   }
 
-  // Sếp Trâu: đứng, khoanh tay
+  // Sếp Rồng: đứng, khoanh tay, cánh sau lưng
   function boss() {
     var s = BOSS;
     var svg = E('svg', { viewBox: '0 0 ' + CW + ' ' + BH, 'aria-hidden': 'true' });
     var parts = {};
     var who = G(svg, 'who');
+    var wg = new Px(CW, BH, K);
+    wg.sym(function (u) {
+      u.poly([[26, 43], [30.5, 37], [36, 33.6], [37.6, 38.4], [35.4, 40.4], [36.4, 44], [33, 45], [33.2, 48], [28, 48]], s.wing); // cánh nhỏ
+      u.seg([[26.5, 43], [30.5, 37], [36, 33.8]], 1.1, s.fur); // xương cánh
+      u.seg([[30.5, 37], [35.4, 40.4]], .5, s.fur); u.seg([[29.6, 40], [33, 45]], .5, s.fur);
+    });
+    wg.outline().draw(who, 'wings');
     var lg = new Px(CW, BH, K);
     lg.sym(function (u) { u.rect(13, 55, 6, 13, '#221d33'); u.rect(12, 67, 7, 2, '#111018'); u.rect(16.5, 66.5, 1.5, .5, '#111018'); });
     lg.px(28, 112, 1, 20, '#2e2844'); lg.px(51, 112, 1, 20, '#2e2844'); lg.px(26, 135, 4, 1, '#3a3450'); lg.px(50, 135, 4, 1, '#3a3450');
     lg.outline().draw(who);
-    new Px(CW, BH, K).seg([[28.7, 52], [33, 50.5], [35.3, 46]], 1.3, s.fur).ell(35.4, 44.4, 1.5, 2.2, s.tuft).outline().draw(who, 'tail');
+    // đuôi tròn, đầu đuôi hình trái tim
+    new Px(CW, BH, K).seg([[27, 56], [32.5, 58], [36, 55], [35.7, 51]], 2.3, s.fur).ell(34.8, 48.2, 1.25, 1.25, s.spike).ell(36.6, 48.2, 1.25, 1.25, s.spike).poly([[33.6, 48.6], [37.8, 48.6], [35.7, 51.4]], s.spike).outline().draw(who, 'tail');
     pxBody(who, s);
     parts.arms = pxArms(who, s);
     pxHeadParts(who, s, parts);
     var setMood = makeSetter(svg, parts, s);
-    setMood('stern');
+    setMood('boss');
     return { svg: svg, setMood: setMood, species: s };
   }
 
   // ảnh đầu nhỏ cho danh sách / màn hình / logo
   function head(key) {
     var c = staff(key, { bare: true }), s = c.species;
-    c.setMood('focus');
+    c.setMood(s.dragon ? 'boss' : 'focus');
     if (!s.glasses) c.svg.querySelector('.acc-glasses').style.display = 'none';
-    c.svg.querySelector('.arms.a-type').style.display = 'none';
+    c.svg.querySelectorAll('.arms').forEach(function (a) { a.style.display = 'none'; });
     c.svg.querySelector('.glow').remove();
-    c.svg.setAttribute('viewBox', s.ear === 'horn' ? '2 8 76 76' : s.sheep || s.snake || s.ear === 'cow' ? '6 13 68 68' : '8 16 64 64');
+    c.svg.setAttribute('viewBox', s.ear === 'horn' || s.ear === 'dragon' ? '2 8 76 76' : s.sheep || s.snake || s.ear === 'cow' ? '6 13 68 68' : '8 16 64 64');
     c.svg.setAttribute('class', 'hd px');
     return c.svg;
   }

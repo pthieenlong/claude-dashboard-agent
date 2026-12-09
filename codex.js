@@ -439,7 +439,7 @@ function create(H) {
       };
     }
     if (s.turnOpen) return { state: 'working', why: activityOf(s.lastConv) || 'Đang chạy', guess: true };
-    if (lc && lc.kind === 'assistant-text' && endsWithQuestion(lc.text)) return { state: 'needs-you', why: 'Codex vừa hỏi anh', guess: true };
+    if (lc && lc.kind === 'assistant-text' && endsWithQuestion(lc.text)) return { state: 'needs-you', why: 'Codex vừa hỏi bro', guess: true };
     if (!s.hasTurnInfo && age < WORKING_MS) return { state: 'working', why: activityOf(s.lastConv) || 'Log vừa thay đổi', guess: true };
     if (lc) return { state: 'done', why: 'Codex đã trả lời xong (theo log)', guess: true };
     return { state: 'done', why: 'Không thấy lượt nào đang chạy', guess: true };

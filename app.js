@@ -1,8 +1,8 @@
 /*
  * Văn phòng 9.0 — giao diện Session Hub bản 3.
  * - Mỗi văn phòng là một project (cwd). Hiện 3 văn phòng; phòng đông nhân viên nhất nằm dưới.
- * - Mỗi session là một nhân viên chibi (to nhất) + thẻ việc; agent con là nhân vật nhỏ ngồi bàn hàng sau; Sếp Trâu (bạn = người dùng) đứng sau, khoanh tay.
- * - Hiệu ứng chỉ khi có sự kiện (gọi tool, lỗi, xong, chờ anh); lúc rảnh chỉ nói chuyện, nghỉ ngơi nhẹ. Không tự zoom.
+ * - Mỗi session là một nhân viên chibi (to nhất) + thẻ việc; agent con là nhân vật nhỏ ngồi bàn hàng sau; Sếp Rồng (bạn = người dùng) đứng sau, khoanh tay.
+ * - Hiệu ứng chỉ khi có sự kiện (gọi tool, lỗi, xong, chờ bro); lúc rảnh chỉ nói chuyện, nghỉ ngơi nhẹ. Không tự zoom.
  * - Màn hình treo tường: lệnh / diff / file / câu trả lời / câu hỏi đang chờ.
  * Dữ liệu từ log luôn hiển thị bằng textContent (không innerHTML). Chỉ gọi API cùng origin.
  */
@@ -17,8 +17,8 @@
   var NARROW = window.matchMedia ? matchMedia('(max-width: 760px)') : { matches: false };
   if (NARROW.addEventListener) NARROW.addEventListener('change', function () { if (data) renderOffice(); }); // xoay ngang / dọc
   var REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var STATE_LABEL = { 'needs-you': 'CHỜ ANH', working: 'ĐANG LÀM', done: 'XONG', idle: 'NGỦ' };
-  var ROLE = { user: 'Anh', assistant: 'Claude', tool: 'Tool', result: 'Kết quả', system: 'Hệ thống' };
+  var STATE_LABEL = { 'needs-you': 'CHỜ BRO', working: 'ĐANG LÀM', done: 'XONG', idle: 'NGỦ' };
+  var ROLE = { user: 'Tui', assistant: 'Claude', tool: 'Tool', result: 'Kết quả', system: 'Hệ thống' };
   function agentLabel(s) { return s && s.agent === 'codex' ? 'Codex' : 'Claude'; }
   var WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
   var NSP = Chars.SPECIES.length;
@@ -185,7 +185,7 @@
     if (a.kind === 'question' && a.questions && a.questions[0]) return a.questions[0].q;
     if (a.kind === 'permission') return a.title + (a.text ? ': ' + a.text : '');
     if (a.kind === 'plan') return 'Duyệt kế hoạch: ' + firstLine(a.text, 120);
-    return a.text ? firstLine(a.text, 200) || a.text : (a.title || s.why || 'Đang chờ anh');
+    return a.text ? firstLine(a.text, 200) || a.text : (a.title || s.why || 'Đang chờ bro');
   }
   function lastStep(s) { var st = s.steps || []; return st[st.length - 1] || null; }
   function workingSub(s) { var w = (s.subagents || []).filter(function (a) { return a.state === 'working'; }); return w[w.length - 1] || null; }
@@ -207,13 +207,13 @@
       r.det = sub && st && st.kind === 'agent' ? '🐾 ' + sub.description + (sub.activity ? ': ' + sub.activity : '') : '';
       return r;
     }
-    if (s.state === 'done') { r.act = s.fresh ? '🆕 Mới mở, chờ anh giao việc' : '✅ Xong, chờ anh giao việc'; return r; }
+    if (s.state === 'done') { r.act = s.fresh ? '🆕 Mới mở, chờ bro giao việc' : '✅ Xong, chờ bro giao việc'; return r; }
     r.act = '💤 Ngủ từ ' + hhmm(s.lastActive);
     return r;
   }
 
   // ===== Bong bóng + hiệu ứng: chỉ khi có sự kiện =====
-  var TOOL_POP = { term: ['⌨️', 'Chạy lệnh!'], edit: ['✏️', 'Viết code!'], read: ['📖', 'Đọc file…'], search: ['🔍', 'Tìm nè…'], web: ['🌐', 'Tra mạng…'], agent: ['🐾', 'Giao việc!'], ask: ['❓', 'Hỏi anh'], plan: ['📝', 'Lên kế hoạch'], other: ['🔧', 'Gọi tool'] };
+  var TOOL_POP = { term: ['⌨️', 'Chạy lệnh!'], edit: ['✏️', 'Viết code!'], read: ['📖', 'Đọc file…'], search: ['🔍', 'Tìm nè…'], web: ['🌐', 'Tra mạng…'], agent: ['🐾', 'Giao việc!'], ask: ['❓', 'Hỏi bro'], plan: ['📝', 'Lên kế hoạch'], other: ['🔧', 'Gọi tool'] };
   var CHAT = ['Cà phê không?', 'Trưa ăn gì nhỉ?', 'Nghỉ tí đã…', 'Hôm nay ai deploy?', 'Xong việc, nhẹ cả người!', 'Bug hôm qua sửa chưa?', 'Deadline còn xa mà…'];
   var REPLY = ['Ok luôn!', 'Để tí nữa…', 'Đi thôi!', 'Hehe', 'Chưa đâu 😅', 'Chuẩn!'];
   function fxFor(m) {
@@ -233,7 +233,7 @@
   }
   function renderBubble(d) {
     var txt = '', cls = '';
-    if (d.mood === 'ask') { txt = 'Anh ơi!'; cls = 'need'; }
+    if (d.mood === 'ask') { txt = 'Bro ơi!'; cls = 'need'; }
     else if (Date.now() < d.tmpUntil) { txt = d.tmpTxt; cls = d.tmpCls; }
     else if (d.mood === 'think') { txt = '💭'; cls = 'think'; }
     var key = txt + '|' + cls;
@@ -284,7 +284,7 @@
       [['shelf', 0], ['papers', 15], ['cooler', 30], ['board', 50], ['coffee', 68], ['cabinet', 80], ['plant', 93]]];
     sets[hash(key) % sets.length].forEach(function (p) { var sv = Chars.prop(p[0]); sv.style.left = p[1] + '%'; sv.dataset.k = p[0]; o.props.appendChild(sv); });
     o.cam.appendChild(o.props);
-    // Sếp Trâu
+    // Sếp Rồng
     o.boss = Chars.boss();
     o.bossEl = el('div', 'boss'); o.bossEl.appendChild(o.boss.svg); o.bossEl.appendChild(el('span', 'tag', '(bạn)'));
     o.bossEl.title = 'Bạn: đứng giám sát văn phòng';
@@ -495,9 +495,9 @@
   function screenOf(s, full) {
     var r = { kind: '', cls: 'mbody', live: '', frag: document.createDocumentFragment() };
     if (s.state === 'needs-you') {
-      r.kind = 'Đang chờ anh'; r.cls += ' ask'; r.live = '⏳ CHỜ';
+      r.kind = 'Đang chờ bro'; r.cls += ' ask'; r.live = '⏳ CHỜ';
       var a = s.ask || {};
-      r.frag.appendChild(el('div', 'qt', (a.kind === 'question' ? '❓ ' : a.kind === 'permission' ? '🔐 ' : '❓ ') + (a.title || 'Đang chờ anh')));
+      r.frag.appendChild(el('div', 'qt', (a.kind === 'question' ? '❓ ' : a.kind === 'permission' ? '🔐 ' : '❓ ') + (a.title || 'Đang chờ bro')));
       if (a.kind === 'question') (a.questions || []).forEach(function (q) {
         r.frag.appendChild(el('div', null, (q.header ? '[' + q.header + '] ' : '') + q.q + (q.multi ? ' (chọn nhiều)' : '')));
         (q.options || []).forEach(function (o, i) { var op = el('div', 'op', (i + 1) + '. ' + o.label); if (full && o.desc) op.appendChild(el('div', 'why', o.desc)); r.frag.appendChild(op); });
@@ -589,7 +589,7 @@
     });
   }
 
-  // ----- Sếp Trâu (bạn): luôn khoanh tay, mặt nghiêm; chỉ lên tiếng khi có việc chờ -----
+  // ----- Sếp Rồng (bạn): luôn khoanh tay, mặt cute; chỉ lên tiếng khi có việc chờ -----
   function updateBoss(o, g) {
     var need = g.list.filter(function (s) { return s.state === 'needs-you'; });
     o.needList = need;
@@ -599,7 +599,7 @@
     o.bbKey = key; o.bbub.style.display = key ? '' : 'none';
     if (!key) return;
     o.bbub.className = 'bbub need' + (o.bbUp ? ' down' : '');
-    var f = [el('div', 'h', '❗ ' + need.length + ' việc đang chờ anh')];
+    var f = [el('div', 'h', '❗ ' + need.length + ' việc đang chờ bro')];
     need.slice(0, 3).forEach(function (s) {
       var it = el('div', 'it'); it.appendChild(el('b', null, s.project + ': ')); it.appendChild(document.createTextNode(askShort(s)));
       it.addEventListener('click', function (e) { e.stopPropagation(); focusSession(s.id); openDrawer(s.id); });
@@ -668,7 +668,7 @@
     return arr;
   }
   function chooseVisible(groups) {
-    // thứ tự: phòng có việc chờ anh (luôn hiện) → phòng ghim → còn lại theo ưu tiên
+    // thứ tự: phòng có việc chờ bro (luôn hiện) → phòng ghim → còn lại theo ưu tiên
     // màn hẹp (điện thoại): hiện mọi văn phòng xếp dọc theo đúng thứ tự này, cuộn để xem tiếp
     var chosen = [], MAXV = NARROW.matches ? groups.length : 3;
     groups.forEach(function (g) { if (g.need && chosen.length < MAXV && chosen.indexOf(g) < 0) chosen.push(g); });
@@ -729,7 +729,7 @@
 
   // ===== Danh sách bên phải: mỗi session một thẻ trạng thái =====
   var CARD_ST = {
-    need: ['❗', 'CHỜ ANH'], bug: ['💥', 'LỖI'], working: ['⚙️', 'ĐANG LÀM'], done: ['✅', 'XONG'], idle: ['💤', 'NGỦ'],
+    need: ['❗', 'CHỜ BRO'], bug: ['💥', 'LỖI'], working: ['⚙️', 'ĐANG LÀM'], done: ['✅', 'XONG'], idle: ['💤', 'NGỦ'],
   };
   function cardState(s) { return s.state === 'needs-you' ? 'need' : s.state === 'working' && s.mood === 'bug' ? 'bug' : s.state; }
   var CARD_ORDER = { need: 0, bug: 1, working: 2, done: 3, idle: 4 };
@@ -812,7 +812,7 @@
       if (pins.indexOf(k) < 0) { pins.unshift(k); if (pins.length > 3) pins.length = 3; savePins(); }
       renderOffice();
       o = officeOf(id);
-      if (!o) { openDrawer(id); return; } // đủ 3 phòng đang chờ anh: không chen được, mở chi tiết thay vào
+      if (!o) { openDrawer(id); return; } // đủ 3 phòng đang chờ bro: không chen được, mở chi tiết thay vào
     }
     var d = o.desks.get(id);
     d.el.classList.remove('flash'); void d.el.offsetWidth; d.el.classList.add('flash');
@@ -883,7 +883,7 @@
       if (v.resetsAt && v.resetsAt <= Date.now()) {
         box.title = box.dataset.name + ': chu kỳ cũ đã hồi lúc ' + new Date(v.resetsAt).toLocaleString('vi-VN') + ' (lúc đó đã dùng ' + v.pct + '%).' +
           '\nClaude Code chưa lấy số của chu kỳ mới' + (age != null ? ' (số đang lưu từ ' + ago(age) + ' trước)' : '') + '.' +
-          '\nSố sẽ tự cập nhật khi anh dùng Claude Code hoặc mở xem usage.';
+          '\nSố sẽ tự cập nhật khi bro dùng Claude Code hoặc mở xem usage.';
         box.classList.remove('stale');
         return;
       }
@@ -898,7 +898,7 @@
 
   // ===== Ticker dưới đáy =====
   var tickIdx = 0, tickTimer = 0, tickTarget = null;
-  var CALM = ['Làm việc chăm chỉ… để được nghỉ sớm!', 'Bạn đang giám sát, mọi người cố lên!', 'Uống nước đi anh, nhìn màn hình cả ngày rồi.'];
+  var CALM = ['Làm việc chăm chỉ… để được nghỉ sớm!', 'Bạn đang giám sát, mọi người cố lên!', 'Uống nước đi bro, nhìn màn hình cả ngày rồi.'];
   function renderTicker(force) {
     if (!data) return;
     var need = data.office.filter(function (s) { return s.state === 'needs-you'; });
@@ -907,11 +907,11 @@
     if (need.length) {
       var s = need[tickIdx % need.length];
       tickTarget = s.id;
-      txt = need.length + ' việc đang chờ anh · ' + nick(s) + ' @ ' + s.project + ': ' + askShort(s);
+      txt = need.length + ' việc đang chờ bro · ' + nick(s) + ' @ ' + s.project + ': ' + askShort(s);
     } else {
       tickTarget = null;
       var c = data.counts;
-      var opts = ['⚙️ ' + c.working + ' đang làm · ✅ ' + c.done + ' xong · 💤 ' + c.idle + ' ngủ · không có việc nào chờ anh', '⚡ Hôm nay đã dùng ' + fmtTok(data.today.tok) + ' token'].concat(CALM);
+      var opts = ['⚙️ ' + c.working + ' đang làm · ✅ ' + c.done + ' xong · 💤 ' + c.idle + ' ngủ · không có việc nào chờ bro', '⚡ Hôm nay đã dùng ' + fmtTok(data.today.tok) + ' token'].concat(CALM);
       txt = opts[tickIdx % opts.length];
     }
     var old = $('tickerTx');
@@ -971,7 +971,7 @@
         return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Lỗi ' + r.status); return j; });
       });
     }
-    // IP máy đổi (đổi wifi): server đã tự mở lại trên IP mới; anh bấm "Đã quét lại" thì thôi nhắc (nhớ trong trình duyệt)
+    // IP máy đổi (đổi wifi): server đã tự mở lại trên IP mới; bro bấm "Đã quét lại" thì thôi nhắc (nhớ trong trình duyệt)
     function changedNew() { return !!(info && info.changed && localStorage.getItem('hub.phoneAck') !== String(info.changed.at)); }
     function btnState() {
       var b = $('btnPhone'), warn = !!(info && (info.waiting || changedNew()));
@@ -1046,7 +1046,7 @@
   })();
 
   // ===== Logo =====
-  (function () { $('brand').insertBefore(Chars.head('trau'), $('brand').firstChild); })();
+  (function () { $('brand').insertBefore(Chars.head('rong'), $('brand').firstChild); })();
 
   // ===== Lịch sử =====
   function dayLabel(ms) {
@@ -1115,7 +1115,7 @@
     dh.replaceChildren.apply(dh, kids);
     var f = document.createDocumentFragment();
     if (s.state === 'needs-you' && s.ask) {
-      f.appendChild(el('h4', null, 'Đang chờ anh'));
+      f.appendChild(el('h4', null, 'Đang chờ bro'));
       var ab = el('div', 'askbox'); ab.appendChild(screenOf(s, true).frag); f.appendChild(ab);
     }
     var kv = el('div', 'kv');
@@ -1206,7 +1206,7 @@
   function notify(s) {
     if (EMBEDDED) { window.parent.postMessage({ type: 'needs-you', project: s.project, why: askShort(s), cwd: s.cwd }, '*'); return; }
     if (window.Notification && Notification.permission === 'granted') {
-      try { var n = new Notification(nick(s) + ' @ ' + s.project + ' đang chờ anh', { body: askShort(s), tag: s.id }); n.onclick = function () { window.focus(); focusSession(s.id); openDrawer(s.id); }; } catch (e) { /* bỏ qua */ }
+      try { var n = new Notification(nick(s) + ' @ ' + s.project + ' đang chờ bro', { body: askShort(s), tag: s.id }); n.onclick = function () { window.focus(); focusSession(s.id); openDrawer(s.id); }; } catch (e) { /* bỏ qua */ }
     }
   }
   function check(next) {

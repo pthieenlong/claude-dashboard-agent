@@ -139,7 +139,7 @@ function toolVerb(name, summary) {
   if (/^(Grep|Glob|grep_files|find_files|list_dir)$/.test(n)) return 'Đang tìm' + s;
   if (/^(Web(Fetch|Search)|web_search|search_web)$/.test(n)) return 'Đang tra web' + s;
   if (n === 'Agent' || n === 'Task') return 'Giao việc cho agent' + s;
-  if (n === 'AskUserQuestion') return 'Đang hỏi anh';
+  if (n === 'AskUserQuestion') return 'Đang hỏi bro';
   if (n === 'TodoWrite') return 'Cập nhật danh sách việc';
   if (n === 'Skill') return 'Dùng skill' + s;
   if (n === 'ToolSearch') return 'Nạp công cụ';
@@ -432,44 +432,44 @@ function deriveState(s, now) {
   const an = agentName(s);
   const idleWhy = 'Không hoạt động hơn ' + Math.round(IDLE_MS / 60000) + ' phút';
   if (L) {
-    if (L.status === 'waiting') return { state: 'needs-you', why: 'Đang chờ anh' + (L.waitingFor ? ': ' + L.waitingFor : ''), guess: false };
+    if (L.status === 'waiting') return { state: 'needs-you', why: 'Đang chờ bro' + (L.waitingFor ? ': ' + L.waitingFor : ''), guess: false };
     if (L.status === 'busy') return { state: 'working', why: activityOf(lc) || 'Đang chạy', guess: false };
     if (age > IDLE_MS) return { state: 'idle', why: idleWhy, guess: false };
-    if (lc && lc.kind === 'assistant-text' && endsWithQuestion(lc.text)) return { state: 'needs-you', why: an + ' vừa hỏi anh (đoán từ dấu ? cuối câu)', guess: true };
-    return { state: 'done', why: 'Đã trả lời xong, chờ lượt của anh', guess: false };
+    if (lc && lc.kind === 'assistant-text' && endsWithQuestion(lc.text)) return { state: 'needs-you', why: an + ' vừa hỏi bro (đoán từ dấu ? cuối câu)', guess: true };
+    return { state: 'done', why: 'Đã trả lời xong, chờ lượt của bro', guess: false };
   }
   // Không có file trạng thái (session đã đóng, hoặc bản Claude Code không ghi file này): suy từ log.
   if (age < WORKING_MS) return { state: 'working', why: (activityOf(lc) || 'Log vừa thay đổi'), guess: true };
   if (age > IDLE_MS) return { state: 'idle', why: idleWhy, guess: false };
   if (s.pendingTool && age > PENDING_MS) {
     const ask = s.pendingTool.name === 'AskUserQuestion';
-    return { state: 'needs-you', why: ask ? an + ' đang hỏi anh (AskUserQuestion chưa có trả lời)' : 'Tool ' + s.pendingTool.name + ' chưa có kết quả: có thể chờ duyệt quyền, tool chạy lâu, hoặc session đã đóng', guess: true };
+    return { state: 'needs-you', why: ask ? an + ' đang hỏi bro (AskUserQuestion chưa có trả lời)' : 'Tool ' + s.pendingTool.name + ' chưa có kết quả: có thể chờ duyệt quyền, tool chạy lâu, hoặc session đã đóng', guess: true };
   }
-  if (lc && lc.kind === 'assistant-text' && endsWithQuestion(lc.text)) return { state: 'needs-you', why: an + ' vừa hỏi anh', guess: true };
+  if (lc && lc.kind === 'assistant-text' && endsWithQuestion(lc.text)) return { state: 'needs-you', why: an + ' vừa hỏi bro', guess: true };
   if (lc && lc.kind === 'assistant-text') return { state: 'done', why: an + ' đã trả lời xong (theo log)', guess: true };
   return { state: 'done', why: 'Không thấy tiến trình đang chạy', guess: true };
 }
 
 // ===== Câu hỏi đang chờ người dùng (chỉ khi needs-you) =====
 const WAITING_VI = {
-  'input needed': 'Cần anh nhập thông tin', 'dialog open': 'Đang mở hộp thoại chờ anh',
-  'sandbox request': 'Xin quyền ra ngoài sandbox', 'worker request': 'Agent phụ xin quyền', 'goal proposal': 'Đề xuất mục tiêu chờ anh duyệt',
+  'input needed': 'Cần bro nhập thông tin', 'dialog open': 'Đang mở hộp thoại chờ bro',
+  'sandbox request': 'Xin quyền ra ngoài sandbox', 'worker request': 'Agent phụ xin quyền', 'goal proposal': 'Đề xuất mục tiêu chờ bro duyệt',
 };
 function askOf(s, tail) {
   const an = agentName(s);
   const p = s.pendingTool;
   const st = p && p.step;
-  if (st && st.kind === 'ask') return { kind: 'question', title: an + ' hỏi anh', questions: st.questions };
+  if (st && st.kind === 'ask') return { kind: 'question', title: an + ' hỏi bro', questions: st.questions };
   if (st && st.kind === 'plan') return { kind: 'plan', title: 'Duyệt kế hoạch', text: st.text };
   if (st) {
     const what = st.kind === 'term' ? st.cmd : st.kind === 'edit' || st.kind === 'read' ? st.file : (st.cmd || st.title);
     return { kind: 'permission', title: 'Xin quyền: ' + st.name, text: what || '', desc: st.desc || '', step: st };
   }
   const lc = s.lastConv;
-  if (lc && lc.kind === 'assistant-text') return { kind: 'text', title: an + ' hỏi anh', text: lastPara(tail.lastAnswer ? tail.lastAnswer.text : lc.text, 500) };
+  if (lc && lc.kind === 'assistant-text') return { kind: 'text', title: an + ' hỏi bro', text: lastPara(tail.lastAnswer ? tail.lastAnswer.text : lc.text, 500) };
   const w = s.live && s.live.waitingFor;
   if (w) return { kind: 'other', title: WAITING_VI[w] || w, text: '' };
-  return { kind: 'other', title: 'Đang chờ anh', text: '' };
+  return { kind: 'other', title: 'Đang chờ bro', text: '' };
 }
 
 // ===== Tâm trạng nhân vật: suy từ dữ liệu thật =====
